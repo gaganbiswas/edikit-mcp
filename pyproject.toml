@@ -8,3 +8,7 @@ dependencies = [
     "httpx>=0.29.0",
     "mcp[cli]>=2.3.0",
 ]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+pythonpath = ["."]
