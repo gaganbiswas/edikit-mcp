@@ -11,7 +11,7 @@ from gp import (
 )
 
 mcp = MCPServer(
-    name="edi-info-mcp",
+    name="edikit-mcp",
     version="0.1.0",
     instructions=(
         "Edinburgh public services. GP tools cover practices in the City of "
