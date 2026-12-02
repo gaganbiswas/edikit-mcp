@@ -13,7 +13,7 @@ from errors import UpstreamError
 
 BASE = "https://www.edinburgh.gov.uk"
 SITEMAP_URL = f"{BASE}/sitemap.xml"
-USER_AGENT = "edikit-mcp/0.1 (+https://github.com/YOUR_USERNAME/edikit-mcp)"
+USER_AGENT = "edikit-mcp/0.1 (+https://github.com/gaganbiswas/edikit-mcp)"
 
 SITEMAP_TTL = 7 * 24 * 3600      # street list rarely changes
 RECORD_TTL = 30 * 24 * 3600      # calendar codes change about once a year
@@ -43,13 +43,8 @@ _ABBREVIATIONS = {
 }
 
 
-class BinDataError(UpstreamError):
+class BinDataError(Exception):
     """The council site couldn't be reached or understood."""
-
-
-# --------------------------------------------------------------------------
-# Pure helpers (easy to unit test)
-# --------------------------------------------------------------------------
 
 def tokens(text: str) -> list[str]:
     """'St Mary's Road' -> ['st', 'marys', 'rd']"""
@@ -220,11 +215,6 @@ def classify(record: dict[str, Any]) -> dict[str, Any] | None:
             "source": record["url"],
         }
     return None
-
-
-# --------------------------------------------------------------------------
-# Client: caching and polite fetching
-# --------------------------------------------------------------------------
 
 @dataclass
 class _Entry:

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 OPENDATA_API = "https://www.opendata.nhs.scot/api/3/action"
 POSTCODES_API = "https://api.postcodes.io"
+USER_AGENT = "edikit-mcp/0.1 (+https://github.com/gaganbiswas/edikit-mcp)"
 
 DATASET_ID = "f23655c3-6e23-4103-a511-a80d998adb90"
 EDINBURGH_HSCP = "S37000012"
@@ -130,7 +131,7 @@ class GPData:
     def client(self) -> httpx.AsyncClient:
         if self._client is None:
             self._client = httpx.AsyncClient(
-                timeout=20, headers={}
+                timeout=20, headers={'User-Agent': USER_AGENT}
             )
         return self._client
 
