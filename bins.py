@@ -12,7 +12,7 @@ BASE_URL = "https://www.edinburgh.gov.uk/directory/10251/a-to-z/"
 USER_AGENT = "edikit-mcp/0.1 (+https://github.com/gaganbiswas/edikit-mcp)"
 
 CACHE_TTL = 7 * 24 * 3600
-_cache: dict[str, tuple[float, list[dict[str, str]]]] = {}
+cache: dict[str, tuple[float, list[dict[str, str]]]] = {}
 
 
 async def _fetch(client: httpx.AsyncClient, url: str) -> str:
@@ -27,7 +27,7 @@ async def _fetch(client: httpx.AsyncClient, url: str) -> str:
 async def _get_all_streets_from_first_letter(
     client: httpx.AsyncClient, first_letter: str
 ) -> list[dict[str, str]]:
-    hit = _cache.get(first_letter)
+    hit = cache.get(first_letter)
     if hit and time.monotonic() - hit[0] < CACHE_TTL:
         return hit[1]
 
@@ -49,7 +49,7 @@ async def _get_all_streets_from_first_letter(
         if url:
             await asyncio.sleep(1)
 
-    _cache[first_letter] = (time.monotonic(), streets)
+    cache[first_letter] = (time.monotonic(), streets)
     return streets
 
 
