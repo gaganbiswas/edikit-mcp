@@ -1,7 +1,7 @@
 [project]
-name = "editkit-mcp"
+name = "edikit-mcp"
 version = "0.1.0"
-description = "Add your description here"
+description = "MCP server for Edinburgh GP practices and bin collections"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
