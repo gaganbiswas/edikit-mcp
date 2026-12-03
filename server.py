@@ -7,11 +7,8 @@ from mcp.types import ToolAnnotations
 from mcp.server.mcpserver.exceptions import ToolError
 
 from bins import get_records
-from gp import (
-    ATTRIBUTION,
-    GPData,
-    distance_km,
-)
+import gp
+from gp import ATTRIBUTION, distance_km
 
 
 mcp = MCPServer(
@@ -28,7 +25,6 @@ READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
 
 BINS_ATTR = "Source: The City of Edinburgh Council website (edinburgh.gov.uk)."
 
-data = GPData()
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
 @mcp.tool(annotations=READ_ONLY)
@@ -38,8 +34,8 @@ async def get_gp_dataset_info() -> dict[str, Any]:
     The file is found automatically: the newest quarterly snapshot in the
     dataset is selected, so this never needs a code change when a new one is published.
     """
-    res = await data.latest_resource()
-    practices = await data.practices()
+    res = await gp.latest_resource()
+    practices = await gp.practices()
     return {
         "dataset": "GP Practice Contact Details and List Sizes (Public Health Scotland)",
         "file_name": res["name"],
@@ -59,12 +55,12 @@ async def find_nearest_gp(postcode: str, limit: int = 5) -> dict[str, Any]:
         postcode: A UK postcode, e.g. "EH1 1YZ". Spaces and case don't matter.
         limit: How many practices to return (1-20). Default 5.
  
-    Distances are straight-line ("as the crow flies"), not walking distance.
+    Distances are straight-line from one point to another, not walking distance.
     """
     limit = max(1, min(limit, MAX_RESULTS))
-    origin = await data.postcode_info(postcode)
-    practices = await data.practices()
-    coords = await data.coords_for([p["postcode"] for p in practices])
+    origin = await gp.postcode_info(postcode)
+    practices = await gp.practices()
+    coords = await gp.coords_for([p["postcode"] for p in practices])
  
     ranked = []
     for p in practices:
@@ -100,7 +96,7 @@ async def search_gp_practices(name: str, limit: int = 10) -> dict[str, Any]:
     words = [w for w in name.lower().split() if w]
     if not words:
         raise ValueError("Give at least one word to search for.")
-    practices = await data.practices()
+    practices = await gp.practices()
     matches = [
         p for p in practices
         if all(w in f"{p['name']} {p['address']} {p['postcode']}".lower() for w in words)
@@ -121,7 +117,7 @@ async def get_gp_practice(practice_code: str) -> dict[str, Any]:
         practice_code: The practice code, e.g. "70014" (from another tool's results).
     """
     code = practice_code.strip()
-    practices = await data.practices()
+    practices = await gp.practices()
     for p in practices:
         if p["practice_code"] == code:
             return {"practice": p, "attribution": ATTRIBUTION}
