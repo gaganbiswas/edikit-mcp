@@ -4,14 +4,15 @@ import logging
 
 from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
+from mcp.server.mcpserver.exceptions import ToolError
 
-import bins
+from bins import get_records
 from gp import (
     ATTRIBUTION,
     GPData,
     haversine_km,
 )
-from errors import InvalidInput
+
 
 mcp = MCPServer(
     name="edikit-mcp",
@@ -26,7 +27,6 @@ MAX_RESULTS = 20
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
 
 data = GPData()
-bin_data = bins.BinData()
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
 @mcp.tool(annotations=READ_ONLY)
@@ -128,86 +128,36 @@ async def get_gp_practice(practice_code: str) -> dict[str, Any]:
     )
 
 @mcp.tool(annotations=READ_ONLY)
-async def get_bin_collection_days(street: str, house_number: int | None = None) -> dict[str, Any]:
-    """Find which bin calendar and food waste day apply to an Edinburgh street.
+async def get_kerbside_bin_collection_day(street_name: str) -> dict[str, Any]:
+    """Find which bin calendar applies to an Edinburgh street.
 
     Args:
-        street: Street name, e.g. "Sinclair Place" or "Lanark Road". "Rd"/"Road" both work.
-        house_number: The house number. Needed for long streets that are split
-            by number range; leave empty if unknown.
+        street_name: Street name, e.g. "Sinclair Place" or "Lanark Road".
 
-    Returns the kerbside calendar code and its PDF link, and the food waste day.
+    Returns the kerbside calendar PDF link.
     If many streets match, returns a list of names to choose from instead.
     """
-    links = await bin_data.record_links()
-    matches = bins.match_streets(links, street)
-    if not matches:
-        raise InvalidInput(
-            f"No Edinburgh street matching '{street}' was found. Check the spelling, "
-            "or try just the main word (e.g. 'Sinclair')."
+    q = street_name.strip().lower()
+    if not q:
+        raise ToolError("Give a street name.")
+
+    if len(q) < 3:
+        raise ToolError('Give at least the first three letters of the street')
+
+    result = await get_records(q)
+
+    if result is None:
+        raise ToolError(
+            f"No Edinburgh street matching '{street_name}' was found. "
+            "Check the spelling, or try just the main word (e.g. 'Sinclair')."
         )
-    groups = bins.group_by_street(matches, street)
-    if len(groups) > bins.MAX_STREET_CHOICES:
-        names = sorted(bins.street_label(g[0]) for g in groups.values())
+    if isinstance(result, list):
         return {
             "status": "choose_street",
-            "message": f"{len(names)} streets match '{street}'. Ask which one, then search again with the full name.",
-            "streets": names[:40],
+            "message": f"{len(result)} streets match '{street_name}'. Ask which one, then search again with the full name.",
+            "streets": result,
         }
-    matches = next(iter(groups.values()))
-
-    # Use the house number on the URL slug first, to avoid fetching pages
-    # for number ranges that clearly don't apply.
-    if house_number is not None:
-        matches = [m for m in matches if bins.house_number_matches(m.label, house_number) is not False]
-    if len(matches) > bins.MAX_RECORD_FETCHES:
-        # Too many pages to fetch politely in one go: return every record's link
-        # and number range instead, so the user can open the right one.
-        return {
-            "status": "all_records",
-            "message": (
-                f"'{street}' has {len(matches)} records, split by house number. Each link "
-                "shows the calendar for that part of the street. Give a house number to get "
-                "the details directly."
-            ),
-            "records": [{"street": m.label, "url": m.url} for m in matches],
-            "attribution": bins.ATTRIBUTION,
-        }
-
-    results, skipped, other_dirs = [], 0, set()
-    for link in matches:
-        record = await bin_data.record(link)
-        info = bins.classify(record)
-        if info is None:
-            other_dirs.add(record["directory"] or "unknown")  # not a bin record
-            continue
-        if house_number is not None:
-            covered = bins.house_number_matches(info["street"], house_number)
-            if covered is False:
-                skipped += 1
-                continue
-        results.append(info)
-
-    if not results:
-        msg = f"No bin collection records found for '{street}'"
-        if skipped:
-            msg += f" covering number {house_number}; check the house number"
-        if other_dirs:
-            msg += f". Matching pages were only in: {', '.join(sorted(other_dirs))}"
-        raise InvalidInput(msg + ". The street may use communal bins; see edinburgh.gov.uk/bins-recycling.")
-
-    kerbside = [r for r in results if r["type"] == "kerbside"]
-    food = [r for r in results if r["type"] == "food_waste"]
-    other = [r for r in results if r["type"] == "other_bin_service"]
-    out: dict[str, Any] = {"kerbside": kerbside, "food_waste": food, "note": bins.COMMUNAL_NOTE,
-                           "attribution": bins.ATTRIBUTION}
-    if other:
-        out["other_bin_services"] = other
-    if house_number is None and len({r["street"] for r in kerbside}) > 1:
-        out["split_by_house_number"] = "Different house numbers on this street use different calendars; all are listed. The street field shows which numbers each one covers."
-    if kerbside:
-        out["dates"] = "Exact collection dates are in the calendar PDF linked for each calendar code."
-    return out
+    return {"status": "found", **result}
 
 def main() -> None:
     mcp.run()
