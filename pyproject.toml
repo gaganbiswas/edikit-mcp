@@ -9,7 +9,6 @@ dependencies = [
     "geographiclib>=2.1",
     "httpx>=0.29.0",
     "mcp[cli]>=2.3.0",
-    "python-dotenv>=1.2.4",
 ]
 
 [tool.pytest.ini_options]

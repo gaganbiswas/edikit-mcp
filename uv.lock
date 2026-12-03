@@ -229,7 +229,7 @@ wheels = [
 ]
 
 [[package]]
-name = "editkit-mcp"
+name = "edikit-mcp"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
@@ -237,7 +237,6 @@ dependencies = [
     { name = "geographiclib" },
     { name = "httpx" },
     { name = "mcp", extra = ["cli"] },
-    { name = "python-dotenv" },
 ]
 
 [package.metadata]
@@ -246,7 +245,6 @@ requires-dist = [
     { name = "geographiclib", specifier = ">=2.1" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "mcp", extras = ["cli"], specifier = ">=2.3.0" },
-    { name = "python-dotenv", specifier = ">=1.2.4" },
 ]
 
 [[package]]
