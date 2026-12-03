@@ -26,6 +26,8 @@ mcp = MCPServer(
 MAX_RESULTS = 20
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
 
+BINS_ATTR = "Source: The City of Edinburgh Council website (edinburgh.gov.uk)."
+
 data = GPData()
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
@@ -156,8 +158,9 @@ async def get_kerbside_bin_collection_day(street_name: str) -> dict[str, Any]:
             "status": "choose_street",
             "message": f"{len(result)} streets match '{street_name}'. Ask which one, then search again with the full name.",
             "streets": result,
+            "attribution": BINS_ATTR
         }
-    return {"status": "found", **result}
+    return {"status": "found", "attribution": BINS_ATTR, **result}
 
 def main() -> None:
     mcp.run()
