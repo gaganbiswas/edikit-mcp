@@ -10,7 +10,7 @@ from bins import get_records
 from gp import (
     ATTRIBUTION,
     GPData,
-    haversine_km,
+    distance_km,
 )
 
 
@@ -71,7 +71,7 @@ async def find_nearest_gp(postcode: str, limit: int = 5) -> dict[str, Any]:
         c = coords.get(p["postcode"])
         if c is None:
             continue
-        km = haversine_km(origin["lat"], origin["lon"], c[0], c[1])
+        km = distance_km(origin["lat"], origin["lon"], c[0], c[1])
         ranked.append({**p, "distance_km": round(km, 2)})
     ranked.sort(key=lambda p: p["distance_km"])
  

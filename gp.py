@@ -6,6 +6,7 @@ from typing import Any
 import httpx
 import time
 from dataclasses import dataclass
+from geographiclib.geodesic import Geodesic
 
 OPENDATA_API = "https://www.opendata.nhs.scot/api/3/action"
 POSTCODES_API = "https://api.postcodes.io"
@@ -18,9 +19,7 @@ CACHE_TTL_SECONDS = 24 * 60 * 60
 PAGE_SIZE = 500
 
 ATTRIBUTION = (
-    "Contains public sector information from Public Health Scotland, "
-    "licensed under the Open Government Licence v3.0. "
-    "Postcode data from postcodes.io."
+    "Contains public sector information from Public Health Scotland, licensed under the Open Government Licence v3.0. Postcode data from postcodes.io."
 )
 
 _MONTHS = {
@@ -45,13 +44,8 @@ def normalise_postcode(pc: str) -> str:
         raise ValueError(f"'{pc}' doesn't look like a UK postcode (e.g. EH1 1YZ).")
     return f"{compact[:-3]} {compact[-3:]}"
 
-def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    r = 6371.0
-    p1, p2 = math.radians(lat1), math.radians(lat2)
-    dp = math.radians(lat2 - lat1)
-    dl = math.radians(lon2 - lon1)
-    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
-    return 2 * r * math.asin(math.sqrt(a))
+def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    return Geodesic.WGS84.Inverse(lat1, lon1, lat2, lon2)["s12"] / 1000
 
 def snapshot_date(resource: dict[str, Any]) -> date | None:
     """Work out which quarter a resource covers.
